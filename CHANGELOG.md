@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- **UE 5.9 tool names in the unreal profile** ([PROFILES.md](docs/PROFILES.md#app-wide-calls)). UE 5.9 rewrote the
+  editor toolsets in C++ with new names; without them the app-wide call holds would silently stop. Added beside the
+  5.8 names, which are unchanged: `LoadLevel` and `CreateLevel` (stamp `level` with `levelPath`), `EditLevelInstance`,
+  `CommitLevelInstance`, `ExitEditor`, `execute_python` (every call: a Python script can do anything), and the source
+  control tools that reload the open level: `Sync`, `SwitchBranch`, `MergeBranch`, `Revert`. `StartPIE` / `StopPIE`
+  keep their names. Tests: three new in `test/calls.test.cjs`.
+
 ## 0.11.1 - 2026-11-02
 
 - **A hung hold is released** ([WATCH.md](docs/WATCH.md#4-stalls-down-under-a-lock-and-nobody-starting-it)). The app

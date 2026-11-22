@@ -38,7 +38,17 @@
       "StopPIE",
       "request_editor_quit",
       "edit_level_instance",
-      "commit_level_instance"
+      "commit_level_instance",
+      { "tool": "LoadLevel", "stamp": "level", "arg": "levelPath" },
+      { "tool": "CreateLevel", "stamp": "level", "arg": "levelPath" },
+      "ExitEditor",
+      "EditLevelInstance",
+      "CommitLevelInstance",
+      "execute_python",
+      "Sync",
+      "SwitchBranch",
+      "MergeBranch",
+      "Revert"
     ],
     "script": { "tool": "execute_tool_script", "arg": "script" },
     "ttlMin": 5,

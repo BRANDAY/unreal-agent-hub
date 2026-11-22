@@ -40,7 +40,7 @@ async function call(t, sid, tool, args, opts) {
   let out = '';
   const input = { session_id: sid, hook_event_name: opts.event || 'PreToolUse', cwd: t.dir,
     tool_name: opts.mcp || 'mcp__unreal-mcp__call_tool',
-    tool_input: opts.mcp ? (args || {}) : { toolset_name: 'editor_toolset.toolsets.scene.SceneTools', tool_name: tool, arguments: args || {} } };
+    tool_input: opts.mcp ? (args || {}) : { toolset_name: opts.toolset || 'editor_toolset.toolsets.scene.SceneTools', tool_name: tool, arguments: args || {} } };
   await hook.run('claude', { cfg: opts.cfg || t.cfg, env: {}, stdout: { write: s => { out += s; } }, input });
   const h = out ? JSON.parse(out).hookSpecificOutput || {} : {};
   return { denied: h.permissionDecision === 'deny', reason: h.permissionDecisionReason || '', context: h.additionalContext || '' };
@@ -148,6 +148,73 @@ test('before an app-wide call the model hears, once, that the build or the open 
   await call(t, 'A', 'StopPIE');
   await post(t, 'A', 'StopPIE');
   assert.equal((await call(t, 'A', 'StartPIE')).context, '', 'not repeated');
+  clean(t);
+});
+
+// UE 5.9 renamed the toolsets (C++, PascalCase tools, camelCase arguments); the profile lists both generations.
+const LEVEL59 = 'EditorToolset.LevelToolset';
+const APP59 = 'EditorToolset.EditorAppToolset';
+const PY59 = 'editor_toolset.toolsets.python_scripting.PythonScriptingTools';
+
+test('UE 5.9: LoadLevel holds the editor for the call and stamps levelPath; ordinary 5.9 calls and SaveAsset take nothing', async () => {
+  const t = setup();
+  for (const [ts, tool, args] of [[LEVEL59, 'GetCurrentLevel', {}], ['EditorToolset.AssetToolset', 'SaveAsset', { assetPath: '/Game/A' }],
+    [LEVEL59, 'SaveActor', { actor: { refPath: '/Game/L.L:PersistentLevel.A' } }], [APP59, 'IsPIERunning', {}]]) {
+    assert.ok(!(await call(t, 'A', tool, args, { toolset: ts })).denied);
+    assert.equal(editor(t), null, `${tool} is not app-wide`);
+  }
+  for (const meta of ['describe_toolsets', 'describe_tools', 'list_toolsets']) {
+    assert.ok(!(await call(t, 'A', null, { toolset_names: ['EditorToolset.LevelToolset'] }, { mcp: `mcp__unreal-mcp__${meta}` })).denied);
+    assert.equal(editor(t), null, `${meta} takes nothing`);
+  }
+  await call(t, 'A', 'LoadLevel', { levelPath: '/Game/L59', unsavedChangesPolicy: 'Fail' }, { toolset: LEVEL59 });
+  assert.equal(editor(t).by, 'hook-call');
+  assert.equal(editor(t).calls, 1);
+  assert.ok((await call(t, 'B', 'GetCurrentLevel', {}, { toolset: LEVEL59 })).denied, 'another chat waits');
+  await post(t, 'A', 'LoadLevel', { levelPath: '/Game/L59', unsavedChangesPolicy: 'Fail' }, { toolset: LEVEL59 });
+  assert.equal(editor(t), null);
+  assert.equal(S.read(t.cfg, 'level').value, '/Game/L59');
+  await call(t, 'A', 'CreateLevel', { levelPath: '/Game/New59', bWorldPartition: false }, { toolset: LEVEL59 });
+  assert.equal(editor(t).by, 'hook-call');
+  await post(t, 'A', 'CreateLevel', { levelPath: '/Game/New59', bWorldPartition: false }, { toolset: LEVEL59 });
+  assert.equal(editor(t), null);
+  assert.equal(S.read(t.cfg, 'level').value, '/Game/New59', 'CreateLevel opens the new level');
+  clean(t);
+});
+
+test('UE 5.9: StartPIE (Simulate too) holds until StopPIE; execute_python always holds for the call', async () => {
+  const t = setup();
+  await call(t, 'A', 'StartPIE', { options: { bSimulate: true } }, { toolset: APP59 });
+  await post(t, 'A', 'StartPIE', { options: { bSimulate: true } }, { toolset: APP59 });
+  assert.equal(editor(t).until, 'StopPIE');
+  assert.ok((await call(t, 'B', 'GetCurrentLevel', {}, { toolset: LEVEL59 })).denied, 'mid-PIE another chat waits');
+  await call(t, 'A', 'StopPIE', {}, { toolset: APP59 });
+  await post(t, 'A', 'StopPIE', {}, { toolset: APP59 });
+  assert.equal(editor(t), null);
+  const py = { script: { content: 'import unreal\nreturn unreal.SystemLibrary.get_engine_version()' } };
+  await call(t, 'A', 'execute_python', py, { toolset: PY59 });
+  assert.equal(editor(t).by, 'hook-call', 'any Python script: it can do anything');
+  assert.ok((await call(t, 'B', 'execute_python', py, { toolset: PY59 })).denied, 'another chat\'s script waits');
+  await post(t, 'A', 'execute_python', py, { toolset: PY59 });
+  assert.equal(editor(t), null);
+  await call(t, 'A', 'execute_python', py, { toolset: PY59 });
+  await call(t, 'A', 'execute_python', py, { toolset: PY59, event: 'PostToolUseFailure' });
+  assert.equal(editor(t), null, 'a failed script frees it too');
+  clean(t);
+});
+
+test('UE 5.9: quitting, level instance edits and source control that reloads the open level are app-wide', async () => {
+  const t = setup();
+  const li = { levelInstance: { refPath: '/Game/L.L:PersistentLevel.LI' } };
+  for (const [ts, tool, args] of [[APP59, 'ExitEditor', { bDiscardUnsavedChanges: false }], [LEVEL59, 'EditLevelInstance', li],
+    [LEVEL59, 'CommitLevelInstance', Object.assign({ bDiscard: false }, li)],
+    ['SourceControl.SourceControlHelpers', 'Sync', {}], ['SourceControl.SourceControlHelpers', 'SwitchBranch', { branch: 'b' }],
+    ['SourceControl.SourceControlHelpers', 'MergeBranch', { branch: 'b' }], ['SourceControl.SourceControlHelpers', 'Revert', { files: ['/Game/A'] }]]) {
+    await call(t, 'A', tool, args, { toolset: ts });
+    assert.equal((editor(t) || {}).by, 'hook-call', `${tool} takes the call hold`);
+    await post(t, 'A', tool, args, { toolset: ts });
+    assert.equal(editor(t), null, `${tool} done frees it`);
+  }
   clean(t);
 });
 

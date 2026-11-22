@@ -106,6 +106,15 @@ wait behind it; the PostToolUse (or PostToolUseFailure) of the call frees it.
   note. Call holds need the PostToolUse / PostToolUseFailure hooks, which only Claude Code has: on the other agents a
   call hold lasts until the chat's `Stop` or its TTL.
 - A sequence of app-wide steps (load a level, change it, save it) still needs `hub hold editor` around it.
+- The unreal profile lists the names of both toolset generations side by side. UE 5.8 (Python toolsets):
+  `load_level`, `save_assets` with no list, `StartPIE` / `StopPIE`, `edit_level_instance`, `commit_level_instance`,
+  and `execute_tool_script` scanned for those names. UE 5.9 (C++ toolsets, PascalCase): `LevelToolset.LoadLevel` and
+  `CreateLevel` (both stamp `level` with `levelPath`), `EditLevelInstance`, `CommitLevelInstance`, the same
+  `StartPIE` / `StopPIE` (Simulate too: it is a `StartPIE` option), `EditorAppToolset.ExitEditor`,
+  `SourceControlHelpers.Sync`, `SwitchBranch`, `MergeBranch` and `Revert` (they reload the open level), and
+  `PythonScriptingTools.execute_python`. A Python script can do anything, so every `execute_python` call takes the
+  hold; there is no text to scan. 5.9 has no "save everything" tool (`AssetToolset.SaveAsset` saves one asset and
+  takes nothing).
 
 ## The probe
 
@@ -175,7 +184,9 @@ The cached copy adds `fetched`, `by`, `online`, `error` and `lastBusyAt` (when p
   ],
   "calls": {
     "tools": [ { "tool": "load_level", "stamp": "level", "arg": "level_path" }, { "tool": "save_assets", "emptyArg": "asset_paths" },
-      { "tool": "StartPIE", "until": "StopPIE" }, "StopPIE", "request_editor_quit", "edit_level_instance", "commit_level_instance" ],
+      { "tool": "StartPIE", "until": "StopPIE" }, "StopPIE", "request_editor_quit", "edit_level_instance", "commit_level_instance",
+      { "tool": "LoadLevel", "stamp": "level", "arg": "levelPath" }, { "tool": "CreateLevel", "stamp": "level", "arg": "levelPath" },
+      "ExitEditor", "EditLevelInstance", "CommitLevelInstance", "execute_python", "Sync", "SwitchBranch", "MergeBranch", "Revert" ],
     "script": { "tool": "execute_tool_script", "arg": "script" },
     "ttlMin": 5, "spanTtlMin": 15, "notes": ["build", "level"]
   },
