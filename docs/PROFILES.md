@@ -71,8 +71,7 @@ A gate rule says: when a tool call matches, wait for this resource.
 | `resource` | A resource name ([CONFIG.md](CONFIG.md#resource-names)); unresolved names are skipped |
 | `mode` | `wait` or `hold`. Default: `hold` when the resource starts with `@` or `role:`, otherwise `wait` |
 | `ttlMin` | Lifetime of a hold taken by this gate (`hold` mode only) |
-| `calls` | `wait` mode only: app-wide calls that take the resource for the call (below). `true` = the profile's `calls`; an object adds its `tools` to the profile's and overrides the other fields (`"inherit": false` drops the profile's) |
-| `callsOnly` | `true`: the gate acts only on the calls in its `calls`; every other call it matches passes with no wait and no lock ([below](#a-gate-on-one-tool-callsonly)) |
+| `calls` | `wait` mode only: app-wide calls that take the resource for the call (below). `true` = the profile's `calls`; an object adds its `tools` to the profile's and overrides the other fields (`"inherit": false` drops the profile's; `"only": true` lets every other call through) |
 
 - `wait`: the call waits, taking nothing, until the resource is free of other holders. The holder's own calls pass. Example: MCP calls to the Unreal editor wait while another chat restarts it.
 - `hold`: the call takes the resource as a hold for this chat and keeps it until the chat's next `Stop` or `SessionEnd`, or its TTL. Example: a build command holds the machine.
@@ -99,6 +98,28 @@ wait behind it; the PostToolUse (or PostToolUseFailure) of the call frees it.
 | `ttlMin` | Lifetime of a call hold (default 5) |
 | `spanTtlMin` | Lifetime of a hold with `until` (default 15) |
 | `notes[]` | Stamps ([CLI.md](CLI.md#hub-stamp-and-hub-whose)) the model hears about, once, before an app-wide call when they are another chat's: `build`, `level` |
+| `only` | `true`: the gate is for the listed calls alone. Any other call the gate's `tools` match passes it without waiting, even while another chat holds the resource. Default `false`: every matching call waits for the resource. Read from the gate's own `calls` only, never inherited from the profile's |
+
+`only` is for a resource that only some calls of an app need. A Live Coding compile in the Unreal editor is a C++
+build and should queue behind `cpp` like a build script, but the editor's other calls must not wait for someone
+else's build:
+
+```json
+{ "tools": "^mcp__unreal-mcp__", "resource": "cpp", "mode": "wait",
+  "calls": { "inherit": false, "only": true, "ttlMin": 30, "tools": ["CompileLiveCoding"] } }
+```
+
+Without `only` this gate would make every `unreal-mcp` call of every chat wait for any `cpp` hold (up to
+`gateWaitSec`): all matching gates are applied, and a call outside `calls` waits on a `wait` gate's resource.
+
+- `only` works on `wait` gates only, like `calls` itself; a `hold` gate ignores it.
+- `"inherit": false` drops all of the profile's `calls`, its `script` too. A Live Coding compile started from a tool
+  script then passes the gate: give the gate its own `script` (`{ "tool": "execute_tool_script", "arg": "script" }`)
+  to scan scripts for `CompileLiveCoding`. A UE 5.9 `execute_python` script is not scanned (its text is not a plain
+  argument); only listing `execute_python` in `tools` would gate it, and then every Python script waits for builds.
+- On a node `only` applies to the `@machine` / `@node:` gates in `wait` mode too: a call outside `calls` passes. A
+  listed call takes the machine through the hub like any node gate and keeps it until the chat's `Stop` (a node has
+  no call holds). Node gates are `hold` by default, so set `"mode": "wait"` for `only` to apply there.
 
 - Several app-wide calls of one chat are counted into one hold; the last one frees it. A chat's own hold (`hub hold`)
   lets its calls through and is never dropped by them. `Stop` and `SessionEnd` free a call hold that was left over.
@@ -116,24 +137,6 @@ wait behind it; the PostToolUse (or PostToolUseFailure) of the call frees it.
   `PythonScriptingTools.execute_python`. A Python script can do anything, so every `execute_python` call takes the
   hold; there is no text to scan. 5.9 has no "save everything" tool (`AssetToolset.SaveAsset` saves one asset and
   takes nothing).
-
-### A gate on one tool (`callsOnly`)
-
-A `wait` gate holds every call its `tools` pattern matches while the resource is held, and an MCP server's tools all
-share one prefix. A build gate on one Live Coding tool of the editor's server would then hold every editor call for
-as long as a build runs. With `"callsOnly": true` the gate acts only on the calls in its `calls`: they wait for the
-resource and take it for the call (a call hold, as above); every other call of the server passes at once, waiting for
-nothing and taking nothing.
-
-```json
-{ "tools": "^mcp__unreal-mcp__", "resource": "cpp", "mode": "wait", "callsOnly": true,
-  "calls": { "inherit": false, "ttlMin": 30, "tools": ["CompileLiveCoding"] } }
-```
-
-- `"inherit": false` keeps the profile's app-wide calls (`LoadLevel`, `execute_python`, ...) out of this gate; without
-  it they would take the build resource too.
-- A `callsOnly` gate with no `calls` does nothing. Without the field a gate works as before.
-- On a node a `callsOnly` gate for `@machine` is enforced the same way: only its listed calls wait through the hub.
 
 ## The probe
 

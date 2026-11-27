@@ -277,77 +277,115 @@ test('stamps: none, mine, another chat\'s, changed files; `hub whose --require` 
   clean(t);
 });
 
-// `callsOnly`: a gate on one tool of an MCP server (a build gate on Live Coding). Only the listed calls wait for the
-// resource and take it; every other call of the server passes, waiting for nothing.
-const LC = 'LiveCodingToolset.LiveCodingToolset';
-function setupCpp(callsOnly) {
-  const t = setup();
-  const p = path.join(t.dir, '.unreal-agent-hub.json');
-  const o = JSON.parse(fs.readFileSync(p, 'utf8'));
-  o.resources.push({ id: 'cpp', ttlMin: 30 });
-  o.gates = [Object.assign({ tools: '^mcp__unreal-mcp__', resource: 'cpp', mode: 'wait',
-    calls: { inherit: false, ttlMin: 30, tools: ['CompileLiveCoding'] } }, callsOnly ? { callsOnly: true } : {})];
-  fs.writeFileSync(p, JSON.stringify(o));
-  t.cfg = t.load();
-  return t;
+// `calls.only` (docs/PROFILES.md "calls"): a gate for its listed calls alone. A Live Coding compile takes `cpp` like a
+// build; the editor's other calls do not wait for someone else's build.
+function setupOnly(only) {
+  const home = tempHome({ id: 'm1', lang: 'en' });
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'uah-calls-only-'));
+  fs.writeFileSync(path.join(dir, 'Game.uproject'), '{}');
+  fs.writeFileSync(path.join(dir, '.unreal-agent-hub.json'), JSON.stringify({
+    project: 'Game', profile: 'unreal',
+    resources: [{ id: 'editor', ttlMin: 30 }, { id: 'cpp', ttlMin: 60 }],
+    gates: [
+      { tools: '^mcp__unreal-mcp__', resource: 'editor', mode: 'wait', calls: true },
+      { tools: '^mcp__unreal-mcp__', resource: 'cpp', mode: 'wait',
+        calls: Object.assign({ inherit: false, ttlMin: 30, tools: ['CompileLiveCoding'] }, only ? { only: true } : {}) },
+    ],
+    watch: false,
+  }));
+  const load = () => { const c = C.load({ env: { UAH_HOME: home }, cwd: dir }); c.gateWaitSec = 0.3; return c; };
+  const cfg = load();
+  return { home, dir, cfg, load, store: new Store(cfg.stateDir, { machine: 'm1' }) };
 }
 const cpp = t => t.store.readLock('Game~cpp');
+const LC = { toolset: 'LiveCodingToolset' };
 
-test('callsOnly: the listed tool takes the resource for the call; other calls of the server take nothing', async () => {
-  const t = setupCpp(true);
-  assert.ok(!(await call(t, 'A', 'GetCurrentLevel', {}, { toolset: LEVEL59 })).denied);
-  assert.equal(cpp(t), null, 'an ordinary call takes nothing');
-  assert.ok(!(await call(t, 'A', 'CompileLiveCoding', {}, { toolset: LC })).denied);
+test('calls.only: under another chat\'s cpp hold the editor\'s other calls pass; CompileLiveCoding waits, then takes cpp', async () => {
+  const t = setupOnly(true);
+  const r = await client.acquire(t.cfg, t.store, 'cpp', { mode: 'hold', session: 'B', chat: 'chat B', ownerPid: 0, env: {}, extra: { by: 'cli' } });
+  assert.ok(r.ok);
+  const t0 = Date.now();
+  assert.ok(!(await call(t, 'A', null, {}, { mcp: 'mcp__unreal-mcp__list_toolsets' })).denied, 'list_toolsets passes');
+  assert.ok(!(await call(t, 'A', 'GetProperties', { objectPath: '/Game/X' }, { toolset: 'ObjectToolset' })).denied, 'an ordinary call_tool passes');
+  assert.ok(Date.now() - t0 < 250, 'and neither waited for the cpp hold');
+  assert.equal(cpp(t).by, 'cli', 'nothing took or touched cpp');
+  const d = await call(t, 'A', 'CompileLiveCoding', {}, LC);
+  assert.ok(d.denied, 'Live Coding waits for chat B\'s build');
+  assert.match(d.reason, /Game~cpp/);
+  client.release(t.cfg, t.store, 'Game~cpp', r.lock.token, 'test');
+  assert.ok(!(await call(t, 'A', 'CompileLiveCoding', {}, LC)).denied);
   assert.equal(cpp(t).by, 'hook-call');
   assert.equal(cpp(t).session, 'A');
   assert.equal(cpp(t).ttlMin, 30);
-  await post(t, 'A', 'CompileLiveCoding', {}, { toolset: LC });
-  assert.equal(cpp(t), null, 'the call done frees it');
+  assert.ok(!(await call(t, 'B', null, {}, { mcp: 'mcp__unreal-mcp__list_toolsets' })).denied, 'B\'s ordinary calls pass A\'s compile');
+  assert.ok((await call(t, 'B', 'CompileLiveCoding', {}, LC)).denied, 'B\'s compile waits for A\'s');
+  assert.equal(t.store.readLock('Game~editor'), null, 'the editor is not held by a compile');
+  await post(t, 'A', 'CompileLiveCoding', {}, LC);
+  assert.equal(cpp(t), null);
   clean(t);
 });
 
-test('callsOnly: while a build holds the resource, other chats\' calls of the server pass at once; the listed tool waits', async () => {
-  const t = setupCpp(true);
-  t.cfg.gateWaitSec = 20; // a call that waited would hang the test: the build below is never released
-  const r = await client.acquire(t.cfg, t.store, 'cpp', { mode: 'hold', session: 'A', chat: 'chat A', ownerPid: 0, env: {}, extra: { by: 'cli' } });
+test('without calls.only every call of the gate still waits for a held cpp (the old behaviour)', async () => {
+  const t = setupOnly(false);
+  const r = await client.acquire(t.cfg, t.store, 'cpp', { mode: 'hold', session: 'B', chat: 'chat B', ownerPid: 0, env: {}, extra: { by: 'cli' } });
+  assert.ok(r.ok);
+  const d = await call(t, 'A', null, {}, { mcp: 'mcp__unreal-mcp__list_toolsets' });
+  assert.ok(d.denied);
+  assert.match(d.reason, /Game~cpp/);
+  clean(t);
+});
+
+test('calls.only: under a held cpp other chats\' IsLiveCodingReady and describe_tools pass; nobody queues on cpp', async () => {
+  const t = setupOnly(true);
+  t.cfg.gateWaitSec = 20; // a call that waited would hang here: the build below is never released
+  const r = await client.acquire(t.cfg, t.store, 'cpp', { mode: 'hold', session: 'B', chat: 'chat B', ownerPid: 0, env: {}, extra: { by: 'cli' } });
   assert.ok(r.ok);
   const t0 = Date.now();
-  for (const [tool, args, opts] of [['GetCurrentLevel', {}, { toolset: LEVEL59 }], ['IsLiveCodingReady', {}, { toolset: LC }],
-    [null, { toolset_names: [LC] }, { mcp: 'mcp__unreal-mcp__describe_tools' }], [null, {}, { mcp: 'mcp__unreal-mcp__list_toolsets' }]]) {
-    assert.ok(!(await call(t, 'B', tool, args, opts)).denied, `${tool || opts.mcp} passes`);
-  }
-  assert.ok(Date.now() - t0 < 5000, 'no call waited');
-  assert.equal(t.store.readWaiters('Game~cpp').length, 0, 'nobody queued');
-  assert.equal(cpp(t).by, 'cli', 'the build hold stays as it was');
-  const cfgB = t.load(); // the short test wait
-  const d = await call(t, 'B', 'CompileLiveCoding', {}, { toolset: LC, cfg: cfgB });
-  assert.ok(d.denied, 'Live Coding waits for the build');
-  assert.match(d.reason, /Game~cpp.*chat A/);
+  assert.ok(!(await call(t, 'A', 'IsLiveCodingReady', {}, LC)).denied, 'IsLiveCodingReady passes');
+  assert.ok(!(await call(t, 'A', null, { toolset_names: ['LiveCodingToolset'] }, { mcp: 'mcp__unreal-mcp__describe_tools' })).denied, 'describe_tools passes');
+  assert.ok(Date.now() - t0 < 5000, 'neither waited');
+  assert.equal(t.store.readWaiters('Game~cpp').length, 0, 'the cpp queue is empty');
+  assert.equal(cpp(t).by, 'cli', 'the build hold is untouched');
   clean(t);
 });
 
-test('without callsOnly the same gate holds every call of the server while the resource is held', async () => {
-  const t = setupCpp(false);
-  const r = await client.acquire(t.cfg, t.store, 'cpp', { mode: 'hold', session: 'A', chat: 'chat A', ownerPid: 0, env: {}, extra: { by: 'cli' } });
-  assert.ok(r.ok);
-  const d = await call(t, 'B', 'GetCurrentLevel', {}, { toolset: LEVEL59 });
-  assert.ok(d.denied, 'an ordinary call waits as before');
-  assert.match(d.reason, /Game~cpp/);
-  assert.ok((await call(t, 'B', null, { toolset_names: [LC] }, { mcp: 'mcp__unreal-mcp__describe_tools' })).denied);
-  client.release(t.cfg, t.store, r.key, r.token, 'test');
-  assert.ok(!(await call(t, 'B', 'GetCurrentLevel', {}, { toolset: LEVEL59 })).denied);
-  assert.equal(cpp(t), null, 'and takes nothing on a free resource');
-  clean(t);
+test('calls.only is the gate\'s own: never inherited from the profile\'s calls', () => {
+  const calls = require('../lib/calls.cjs');
+  const profile = { calls: { only: true, tools: ['LoadLevel'] } };
+  assert.equal(calls.defOf({ calls: true }, profile).only, false, 'calls: true');
+  assert.equal(calls.defOf({ calls: { tools: ['StartPIE'] } }, profile).only, false, 'an object that inherits');
+  const own = calls.defOf({ calls: { only: true, tools: ['CompileLiveCoding'] } }, profile);
+  assert.equal(own.only, true, 'its own only');
+  assert.deepEqual(own.tools.map(e => e.tool), ['LoadLevel', 'CompileLiveCoding']);
+  assert.equal(calls.onlyMisses(calls.defOf({ calls: true }, profile), { tail: 'GetCurrentLevel', args: {} }), false,
+    'a gate without its own only lets nothing by');
+  assert.equal(calls.onlyMisses(own, { tail: 'GetCurrentLevel', args: {} }), true);
+  assert.equal(calls.onlyMisses(own, { tail: 'CompileLiveCoding', args: {} }), false);
 });
 
-test('callsOnly with no calls: the gate does nothing', async () => {
-  const t = setup();
-  const p = path.join(t.dir, '.unreal-agent-hub.json');
-  const o = JSON.parse(fs.readFileSync(p, 'utf8'));
-  o.gates = [{ tools: '^mcp__blender__', resource: 'blender', mode: 'wait', callsOnly: true }];
-  fs.writeFileSync(p, JSON.stringify(o));
-  t.cfg = t.load();
-  await client.acquire(t.cfg, t.store, 'blender', { mode: 'hold', session: 'A', chat: 'chat A', ownerPid: 0, env: {}, extra: { by: 'cli' } });
-  assert.ok(!(await call(t, 'B', null, {}, { mcp: 'mcp__blender__get_scene_info' })).denied);
-  clean(t);
+test('calls.only on a node: only the listed calls take the machine through the hub', async () => {
+  const tc = require('../lib/transport/client.cjs');
+  const nodeAgent = require('../lib/node-agent.cjs');
+  const home = tempHome({ id: 'n1', lang: 'en' });
+  const cfg = { id: 'n1', gateWaitSec: 1, stateDir: path.join(home, 'state'), share: {} };
+  fs.mkdirSync(cfg.stateDir, { recursive: true });
+  const gate = { tools: '^mcp__unreal-mcp__', resource: '@machine', mode: 'wait',
+    calls: { inherit: false, only: true, tools: ['CompileLiveCoding'] } };
+  const out = { allow: () => 'allow', deny: () => 'deny', context: () => '' };
+  const posted = [];
+  const orig = tc.post;
+  tc.post = async (c, url) => { posted.push(url); return { ok: true }; };
+  try {
+    const ev = tool => ({ event: 'PreToolUse', session: 'A', tool: 'mcp__unreal-mcp__call_tool',
+      toolInput: { toolset_name: 'LiveCodingToolset', tool_name: tool, arguments: {} } });
+    assert.equal(await nodeAgent.onHook(cfg, { gates: [gate] }, ev('IsLiveCodingReady'), {}, out, x => x), 'allow');
+    assert.deepEqual(posted, ['/api/node/event'], 'another call only reports the chat');
+    posted.length = 0;
+    assert.equal(await nodeAgent.onHook(cfg, { gates: [gate] }, ev('CompileLiveCoding'), {}, out, x => x), 'allow');
+    assert.deepEqual(posted, ['/api/node/hold'], 'the compile takes the machine');
+    posted.length = 0;
+    const plain = Object.assign({}, gate, { calls: { inherit: false, tools: ['CompileLiveCoding'] } });
+    await nodeAgent.onHook(cfg, { gates: [plain] }, ev('IsLiveCodingReady'), {}, out, x => x);
+    assert.deepEqual(posted, ['/api/node/hold'], 'without only every call does, as before');
+  } finally { tc.post = orig; rm(home); }
 });
