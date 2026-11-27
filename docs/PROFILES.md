@@ -71,7 +71,7 @@ A gate rule says: when a tool call matches, wait for this resource.
 | `resource` | A resource name ([CONFIG.md](CONFIG.md#resource-names)); unresolved names are skipped |
 | `mode` | `wait` or `hold`. Default: `hold` when the resource starts with `@` or `role:`, otherwise `wait` |
 | `ttlMin` | Lifetime of a hold taken by this gate (`hold` mode only) |
-| `calls` | `wait` mode only: app-wide calls that take the resource for the call (below). `true` = the profile's `calls`; an object adds its `tools` to the profile's and overrides the other fields (`"inherit": false` drops the profile's) |
+| `calls` | `wait` mode only: app-wide calls that take the resource for the call (below). `true` = the profile's `calls`; an object adds its `tools` to the profile's and overrides the other fields (`"inherit": false` drops the profile's; `"only": true` lets every other call through) |
 
 - `wait`: the call waits, taking nothing, until the resource is free of other holders. The holder's own calls pass. Example: MCP calls to the Unreal editor wait while another chat restarts it.
 - `hold`: the call takes the resource as a hold for this chat and keeps it until the chat's next `Stop` or `SessionEnd`, or its TTL. Example: a build command holds the machine.
@@ -98,6 +98,19 @@ wait behind it; the PostToolUse (or PostToolUseFailure) of the call frees it.
 | `ttlMin` | Lifetime of a call hold (default 5) |
 | `spanTtlMin` | Lifetime of a hold with `until` (default 15) |
 | `notes[]` | Stamps ([CLI.md](CLI.md#hub-stamp-and-hub-whose)) the model hears about, once, before an app-wide call when they are another chat's: `build`, `level` |
+| `only` | `true`: the gate is for the listed calls alone. Any other call the gate's `tools` match passes it without waiting, even while another chat holds the resource. Default `false`: every matching call waits for the resource |
+
+`only` is for a resource that only some calls of an app need. A Live Coding compile in the Unreal editor is a C++
+build and should queue behind `cpp` like a build script, but the editor's other calls must not wait for someone
+else's build:
+
+```json
+{ "tools": "^mcp__unreal-mcp__", "resource": "cpp", "mode": "wait",
+  "calls": { "inherit": false, "only": true, "ttlMin": 30, "tools": ["CompileLiveCoding"] } }
+```
+
+Without `only` this gate would make every `unreal-mcp` call of every chat wait for any `cpp` hold (up to
+`gateWaitSec`): all matching gates are applied, and a call outside `calls` waits on a `wait` gate's resource.
 
 - Several app-wide calls of one chat are counted into one hold; the last one frees it. A chat's own hold (`hub hold`)
   lets its calls through and is never dropped by them. `Stop` and `SessionEnd` free a call hold that was left over.

@@ -276,3 +276,61 @@ test('stamps: none, mine, another chat\'s, changed files; `hub whose --require` 
   assert.equal(spawnSync(process.execPath, [path.join(__dirname, '..', 'bin', 'hub.cjs'), 'whose', 'build'], { cwd: t.dir, env: env2, encoding: 'utf8' }).status, 0, 'without --require only a line');
   clean(t);
 });
+
+// `calls.only` (docs/PROFILES.md "calls"): a gate for its listed calls alone. A Live Coding compile takes `cpp` like a
+// build; the editor's other calls do not wait for someone else's build.
+function setupOnly(only) {
+  const home = tempHome({ id: 'm1', lang: 'en' });
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'uah-calls-only-'));
+  fs.writeFileSync(path.join(dir, 'Game.uproject'), '{}');
+  fs.writeFileSync(path.join(dir, '.unreal-agent-hub.json'), JSON.stringify({
+    project: 'Game', profile: 'unreal',
+    resources: [{ id: 'editor', ttlMin: 30 }, { id: 'cpp', ttlMin: 60 }],
+    gates: [
+      { tools: '^mcp__unreal-mcp__', resource: 'editor', mode: 'wait', calls: true },
+      { tools: '^mcp__unreal-mcp__', resource: 'cpp', mode: 'wait',
+        calls: Object.assign({ inherit: false, ttlMin: 30, tools: ['CompileLiveCoding'] }, only ? { only: true } : {}) },
+    ],
+    watch: false,
+  }));
+  const load = () => { const c = C.load({ env: { UAH_HOME: home }, cwd: dir }); c.gateWaitSec = 0.3; return c; };
+  const cfg = load();
+  return { home, dir, cfg, load, store: new Store(cfg.stateDir, { machine: 'm1' }) };
+}
+const cpp = t => t.store.readLock('Game~cpp');
+const LC = { toolset: 'LiveCodingToolset' };
+
+test('calls.only: under another chat\'s cpp hold the editor\'s other calls pass; CompileLiveCoding waits, then takes cpp', async () => {
+  const t = setupOnly(true);
+  const r = await client.acquire(t.cfg, t.store, 'cpp', { mode: 'hold', session: 'B', chat: 'chat B', ownerPid: 0, env: {}, extra: { by: 'cli' } });
+  assert.ok(r.ok);
+  const t0 = Date.now();
+  assert.ok(!(await call(t, 'A', null, {}, { mcp: 'mcp__unreal-mcp__list_toolsets' })).denied, 'list_toolsets passes');
+  assert.ok(!(await call(t, 'A', 'GetProperties', { objectPath: '/Game/X' }, { toolset: 'ObjectToolset' })).denied, 'an ordinary call_tool passes');
+  assert.ok(Date.now() - t0 < 250, 'and neither waited for the cpp hold');
+  assert.equal(cpp(t).by, 'cli', 'nothing took or touched cpp');
+  const d = await call(t, 'A', 'CompileLiveCoding', {}, LC);
+  assert.ok(d.denied, 'Live Coding waits for chat B\'s build');
+  assert.match(d.reason, /Game~cpp/);
+  client.release(t.cfg, t.store, 'Game~cpp', r.lock.token, 'test');
+  assert.ok(!(await call(t, 'A', 'CompileLiveCoding', {}, LC)).denied);
+  assert.equal(cpp(t).by, 'hook-call');
+  assert.equal(cpp(t).session, 'A');
+  assert.equal(cpp(t).ttlMin, 30);
+  assert.ok(!(await call(t, 'B', null, {}, { mcp: 'mcp__unreal-mcp__list_toolsets' })).denied, 'B\'s ordinary calls pass A\'s compile');
+  assert.ok((await call(t, 'B', 'CompileLiveCoding', {}, LC)).denied, 'B\'s compile waits for A\'s');
+  assert.equal(t.store.readLock('Game~editor'), null, 'the editor is not held by a compile');
+  await post(t, 'A', 'CompileLiveCoding', {}, LC);
+  assert.equal(cpp(t), null);
+  clean(t);
+});
+
+test('without calls.only every call of the gate still waits for a held cpp (the old behaviour)', async () => {
+  const t = setupOnly(false);
+  const r = await client.acquire(t.cfg, t.store, 'cpp', { mode: 'hold', session: 'B', chat: 'chat B', ownerPid: 0, env: {}, extra: { by: 'cli' } });
+  assert.ok(r.ok);
+  const d = await call(t, 'A', null, {}, { mcp: 'mcp__unreal-mcp__list_toolsets' });
+  assert.ok(d.denied);
+  assert.match(d.reason, /Game~cpp/);
+  clean(t);
+});

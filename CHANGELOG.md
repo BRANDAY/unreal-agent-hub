@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **`calls.only`: a gate for some calls of an app** ([PROFILES.md](docs/PROFILES.md#app-wide-calls)). A `wait` gate
+  with `"calls": {"only": true, ...}` holds its resource for the listed calls and lets every other matching call
+  through without waiting. Made for Live Coding: `CompileLiveCoding` takes `cpp` like a build script, while the
+  editor's other MCP calls no longer wait up to `gateWaitSec` for another chat's build. Tests: two new in
+  `test/calls.test.cjs`.
 - **UE 5.9 tool names in the unreal profile** ([PROFILES.md](docs/PROFILES.md#app-wide-calls)). UE 5.9 rewrote the
   editor toolsets in C++ with new names; without them the app-wide call holds would silently stop. Added beside the
   5.8 names, which are unchanged: `LoadLevel` and `CreateLevel` (stamp `level` with `levelPath`), `EditLevelInstance`,
