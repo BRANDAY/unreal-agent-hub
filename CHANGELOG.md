@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 0.12.0 - 2026-11-27
+
+- **A gate on one tool of an MCP server: `callsOnly`** ([PROFILES.md](docs/PROFILES.md#a-gate-on-one-tool-callsonly)).
+  A `wait` gate held every call its `tools` pattern matched while the resource was held, and an MCP server's tools all
+  share one prefix: a build gate on one Live Coding tool held every editor call for as long as a build ran (25
+  minutes in practice). With `"callsOnly": true` the gate acts only on the calls in its `calls`: they wait and take the
+  resource for the call; every other call of the server passes at once, waiting for nothing. Without the field gates
+  work as before. Nodes apply it to their `@machine` gates the same way. Tests: four new in `test/calls.test.cjs`.
 - **UE 5.9 tool names in the unreal profile** ([PROFILES.md](docs/PROFILES.md#app-wide-calls)). UE 5.9 rewrote the
   editor toolsets in C++ with new names; without them the app-wide call holds would silently stop. Added beside the
   5.8 names, which are unchanged: `LoadLevel` and `CreateLevel` (stamp `level` with `levelPath`), `EditLevelInstance`,

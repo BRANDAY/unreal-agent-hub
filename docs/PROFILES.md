@@ -72,6 +72,7 @@ A gate rule says: when a tool call matches, wait for this resource.
 | `mode` | `wait` or `hold`. Default: `hold` when the resource starts with `@` or `role:`, otherwise `wait` |
 | `ttlMin` | Lifetime of a hold taken by this gate (`hold` mode only) |
 | `calls` | `wait` mode only: app-wide calls that take the resource for the call (below). `true` = the profile's `calls`; an object adds its `tools` to the profile's and overrides the other fields (`"inherit": false` drops the profile's) |
+| `callsOnly` | `true`: the gate acts only on the calls in its `calls`; every other call it matches passes with no wait and no lock ([below](#a-gate-on-one-tool-callsonly)) |
 
 - `wait`: the call waits, taking nothing, until the resource is free of other holders. The holder's own calls pass. Example: MCP calls to the Unreal editor wait while another chat restarts it.
 - `hold`: the call takes the resource as a hold for this chat and keeps it until the chat's next `Stop` or `SessionEnd`, or its TTL. Example: a build command holds the machine.
@@ -115,6 +116,24 @@ wait behind it; the PostToolUse (or PostToolUseFailure) of the call frees it.
   `PythonScriptingTools.execute_python`. A Python script can do anything, so every `execute_python` call takes the
   hold; there is no text to scan. 5.9 has no "save everything" tool (`AssetToolset.SaveAsset` saves one asset and
   takes nothing).
+
+### A gate on one tool (`callsOnly`)
+
+A `wait` gate holds every call its `tools` pattern matches while the resource is held, and an MCP server's tools all
+share one prefix. A build gate on one Live Coding tool of the editor's server would then hold every editor call for
+as long as a build runs. With `"callsOnly": true` the gate acts only on the calls in its `calls`: they wait for the
+resource and take it for the call (a call hold, as above); every other call of the server passes at once, waiting for
+nothing and taking nothing.
+
+```json
+{ "tools": "^mcp__unreal-mcp__", "resource": "cpp", "mode": "wait", "callsOnly": true,
+  "calls": { "inherit": false, "ttlMin": 30, "tools": ["CompileLiveCoding"] } }
+```
+
+- `"inherit": false` keeps the profile's app-wide calls (`LoadLevel`, `execute_python`, ...) out of this gate; without
+  it they would take the build resource too.
+- A `callsOnly` gate with no `calls` does nothing. Without the field a gate works as before.
+- On a node a `callsOnly` gate for `@machine` is enforced the same way: only its listed calls wait through the hub.
 
 ## The probe
 

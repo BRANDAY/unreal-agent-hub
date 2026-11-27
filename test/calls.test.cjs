@@ -276,3 +276,78 @@ test('stamps: none, mine, another chat\'s, changed files; `hub whose --require` 
   assert.equal(spawnSync(process.execPath, [path.join(__dirname, '..', 'bin', 'hub.cjs'), 'whose', 'build'], { cwd: t.dir, env: env2, encoding: 'utf8' }).status, 0, 'without --require only a line');
   clean(t);
 });
+
+// `callsOnly`: a gate on one tool of an MCP server (a build gate on Live Coding). Only the listed calls wait for the
+// resource and take it; every other call of the server passes, waiting for nothing.
+const LC = 'LiveCodingToolset.LiveCodingToolset';
+function setupCpp(callsOnly) {
+  const t = setup();
+  const p = path.join(t.dir, '.unreal-agent-hub.json');
+  const o = JSON.parse(fs.readFileSync(p, 'utf8'));
+  o.resources.push({ id: 'cpp', ttlMin: 30 });
+  o.gates = [Object.assign({ tools: '^mcp__unreal-mcp__', resource: 'cpp', mode: 'wait',
+    calls: { inherit: false, ttlMin: 30, tools: ['CompileLiveCoding'] } }, callsOnly ? { callsOnly: true } : {})];
+  fs.writeFileSync(p, JSON.stringify(o));
+  t.cfg = t.load();
+  return t;
+}
+const cpp = t => t.store.readLock('Game~cpp');
+
+test('callsOnly: the listed tool takes the resource for the call; other calls of the server take nothing', async () => {
+  const t = setupCpp(true);
+  assert.ok(!(await call(t, 'A', 'GetCurrentLevel', {}, { toolset: LEVEL59 })).denied);
+  assert.equal(cpp(t), null, 'an ordinary call takes nothing');
+  assert.ok(!(await call(t, 'A', 'CompileLiveCoding', {}, { toolset: LC })).denied);
+  assert.equal(cpp(t).by, 'hook-call');
+  assert.equal(cpp(t).session, 'A');
+  assert.equal(cpp(t).ttlMin, 30);
+  await post(t, 'A', 'CompileLiveCoding', {}, { toolset: LC });
+  assert.equal(cpp(t), null, 'the call done frees it');
+  clean(t);
+});
+
+test('callsOnly: while a build holds the resource, other chats\' calls of the server pass at once; the listed tool waits', async () => {
+  const t = setupCpp(true);
+  t.cfg.gateWaitSec = 20; // a call that waited would hang the test: the build below is never released
+  const r = await client.acquire(t.cfg, t.store, 'cpp', { mode: 'hold', session: 'A', chat: 'chat A', ownerPid: 0, env: {}, extra: { by: 'cli' } });
+  assert.ok(r.ok);
+  const t0 = Date.now();
+  for (const [tool, args, opts] of [['GetCurrentLevel', {}, { toolset: LEVEL59 }], ['IsLiveCodingReady', {}, { toolset: LC }],
+    [null, { toolset_names: [LC] }, { mcp: 'mcp__unreal-mcp__describe_tools' }], [null, {}, { mcp: 'mcp__unreal-mcp__list_toolsets' }]]) {
+    assert.ok(!(await call(t, 'B', tool, args, opts)).denied, `${tool || opts.mcp} passes`);
+  }
+  assert.ok(Date.now() - t0 < 5000, 'no call waited');
+  assert.equal(t.store.readWaiters('Game~cpp').length, 0, 'nobody queued');
+  assert.equal(cpp(t).by, 'cli', 'the build hold stays as it was');
+  const cfgB = t.load(); // the short test wait
+  const d = await call(t, 'B', 'CompileLiveCoding', {}, { toolset: LC, cfg: cfgB });
+  assert.ok(d.denied, 'Live Coding waits for the build');
+  assert.match(d.reason, /Game~cpp.*chat A/);
+  clean(t);
+});
+
+test('without callsOnly the same gate holds every call of the server while the resource is held', async () => {
+  const t = setupCpp(false);
+  const r = await client.acquire(t.cfg, t.store, 'cpp', { mode: 'hold', session: 'A', chat: 'chat A', ownerPid: 0, env: {}, extra: { by: 'cli' } });
+  assert.ok(r.ok);
+  const d = await call(t, 'B', 'GetCurrentLevel', {}, { toolset: LEVEL59 });
+  assert.ok(d.denied, 'an ordinary call waits as before');
+  assert.match(d.reason, /Game~cpp/);
+  assert.ok((await call(t, 'B', null, { toolset_names: [LC] }, { mcp: 'mcp__unreal-mcp__describe_tools' })).denied);
+  client.release(t.cfg, t.store, r.key, r.token, 'test');
+  assert.ok(!(await call(t, 'B', 'GetCurrentLevel', {}, { toolset: LEVEL59 })).denied);
+  assert.equal(cpp(t), null, 'and takes nothing on a free resource');
+  clean(t);
+});
+
+test('callsOnly with no calls: the gate does nothing', async () => {
+  const t = setup();
+  const p = path.join(t.dir, '.unreal-agent-hub.json');
+  const o = JSON.parse(fs.readFileSync(p, 'utf8'));
+  o.gates = [{ tools: '^mcp__blender__', resource: 'blender', mode: 'wait', callsOnly: true }];
+  fs.writeFileSync(p, JSON.stringify(o));
+  t.cfg = t.load();
+  await client.acquire(t.cfg, t.store, 'blender', { mode: 'hold', session: 'A', chat: 'chat A', ownerPid: 0, env: {}, extra: { by: 'cli' } });
+  assert.ok(!(await call(t, 'B', null, {}, { mcp: 'mcp__blender__get_scene_info' })).denied);
+  clean(t);
+});
