@@ -14,6 +14,8 @@ The hub is the queue between them.**
 [![Unreal Engine 5](https://img.shields.io/badge/Unreal%20Engine-5.8%20%7C%205.9-0E1128?logo=unrealengine)](docs/PROFILES.md)
 [![Six languages](https://img.shields.io/badge/i18n-EN%20DE%20FR%20IT%20ES%20RU-orange)](docs/BOARD.md#languages)
 
+<img src="docs/images/hero.jpg" alt="One person at one screen: the hub's board lays the work of several AI agents out over build servers, a test laptop and a render workstation" width="100%">
+
 </div>
 
 Several AI coding agents - Claude Code, OpenAI Codex, Cursor - and your own build scripts work on the same game.
