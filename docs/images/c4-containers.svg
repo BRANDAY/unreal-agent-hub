@@ -1,0 +1,153 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1460 1200" width="1460" height="1200" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">
+<defs>
+  <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+    <path d="M0 0L10 5L0 10Z" fill="#5f6b7a"/></marker>
+  <marker id="arrT" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+    <path d="M0 0L10 5L0 10Z" fill="#5eead4"/></marker>
+  <marker id="arrA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+    <path d="M0 0L10 5L0 10Z" fill="#fbbf24"/></marker>
+  <filter id="sh" x="-10%" y="-10%" width="120%" height="130%">
+    <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0b1220" flood-opacity="0.18"/></filter>
+</defs>
+<rect x="0.5" y="0.5" width="1459" height="1199" rx="18" fill="#ffffff" stroke="#d6dde6"/>
+<text x="36" y="48" font-size="22" fill="#0f172a" font-weight="700" text-anchor="start" opacity="1.0">Level 2 · Containers</text>
+<text x="36" y="74" font-size="15" fill="#475569" font-weight="400" text-anchor="start" opacity="1.0">What runs on the hub machine, and where the state lives. A node runs the same package in role node.</text>
+<rect x="280" y="290" width="780" height="850" rx="14" fill="#f5f8fc" stroke="#7a8796" stroke-width="1.5" stroke-dasharray="9 6"/>
+<text x="298" y="1106" font-size="16" fill="#334155" font-weight="700" text-anchor="start" opacity="1.0">Unreal Agent Hub - the hub machine</text>
+<text x="298" y="1125" font-size="13" fill="#475569" font-weight="400" text-anchor="start" opacity="1.0">[Software System: Node.js &gt;= 18]</text>
+<circle cx="865" cy="122" r="27" fill="#08427b" filter="url(#sh)"/>
+<rect x="725.0" y="145" width="280" height="110" rx="26" fill="#08427b" filter="url(#sh)"/>
+<text x="865" y="175.275" font-size="17" fill="#ffffff" font-weight="700" text-anchor="middle" opacity="1.0">Developer</text>
+<text x="865" y="192.82500000000002" font-size="13" fill="#ffffff" font-weight="400" text-anchor="middle" opacity="0.85">[Person]</text>
+<text x="865" y="217.72500000000002" font-size="14" fill="#ffffff" font-weight="400" text-anchor="middle" opacity="0.95">Watches the board, answers</text>
+<text x="865" y="236.62500000000003" font-size="14" fill="#ffffff" font-weight="400" text-anchor="middle" opacity="0.95">handover requests.</text>
+<rect x="30" y="330" width="210" height="380" rx="12" fill="#8a8a8a" stroke="#8a8a8a" stroke-width="1.5" filter="url(#sh)"/>
+<text x="135.0" y="467.6" font-size="17" fill="#ffffff" font-weight="700" text-anchor="middle" opacity="1.0">AI agent chats</text>
+<text x="135.0" y="485.15000000000003" font-size="13" fill="#ffffff" font-weight="400" text-anchor="middle" opacity="0.85">[Software System: Claude</text>
+<text x="135.0" y="502.70000000000005" font-size="13" fill="#ffffff" font-weight="400" text-anchor="middle" opacity="0.85">Code, Codex, Cursor]</text>
+<text x="135.0" y="527.6" font-size="14" fill="#ffffff" font-weight="400" text-anchor="middle" opacity="0.95">Each chat runs the hook</text>
+<text x="135.0" y="546.5" font-size="14" fill="#ffffff" font-weight="400" text-anchor="middle" opacity="0.95">on its events and starts</text>
+<text x="135.0" y="565.4" font-size="14" fill="#ffffff" font-weight="400" text-anchor="middle" opacity="0.95">its own MCP server and</text>
+<text x="135.0" y="584.3" font-size="14" fill="#ffffff" font-weight="400" text-anchor="middle" opacity="0.95">MCP proxy.</text>
+<rect x="30" y="800" width="210" height="200" rx="12" fill="#8a8a8a" stroke="#8a8a8a" stroke-width="1.5" filter="url(#sh)"/>
+<text x="135.0" y="866.5" font-size="17" fill="#ffffff" font-weight="700" text-anchor="middle" opacity="1.0">Build scripts</text>
+<text x="135.0" y="884.05" font-size="13" fill="#ffffff" font-weight="400" text-anchor="middle" opacity="0.85">[Software System: batch,</text>
+<text x="135.0" y="901.5999999999999" font-size="13" fill="#ffffff" font-weight="400" text-anchor="middle" opacity="0.85">PowerShell]</text>
+<text x="135.0" y="926.4999999999999" font-size="14" fill="#ffffff" font-weight="400" text-anchor="middle" opacity="0.95">Build, cook, package,</text>
+<text x="135.0" y="945.3999999999999" font-size="14" fill="#ffffff" font-weight="400" text-anchor="middle" opacity="0.95">smoke runs.</text>
+<rect x="330" y="330" width="290" height="150" rx="12" fill="#438dd5" stroke="#438dd5" stroke-width="1.5" filter="url(#sh)"/>
+<text x="475.0" y="362.05" font-size="17" fill="#ffffff" font-weight="700" text-anchor="middle" opacity="1.0">Hook command</text>
+<text x="475.0" y="379.6" font-size="13" fill="#ffffff" font-weight="400" text-anchor="middle" opacity="0.85">[Container: hub hook - Node.js, a</text>
+<text x="475.0" y="397.15000000000003" font-size="13" fill="#ffffff" font-weight="400" text-anchor="middle" opacity="0.85">process per event]</text>
+<text x="475.0" y="422.05" font-size="14" fill="#ffffff" font-weight="400" text-anchor="middle" opacity="0.95">Records the chat; makes a heavy</text>
+<text x="475.0" y="440.95" font-size="14" fill="#ffffff" font-weight="400" text-anchor="middle" opacity="0.95">call wait for its resource, or</text>
+<text x="475.0" y="459.84999999999997" font-size="14" fill="#ffffff" font-weight="400" text-anchor="middle" opacity="0.95">denies it.</text>
+<rect x="330" y="530" width="290" height="150" rx="12" fill="#438dd5" stroke="#438dd5" stroke-width="1.5" filter="url(#sh)"/>
+<text x="475.0" y="571.5" font-size="17" fill="#ffffff" font-weight="700" text-anchor="middle" opacity="1.0">Hub MCP server</text>
+<text x="475.0" y="589.05" font-size="13" fill="#ffffff" font-weight="400" text-anchor="middle" opacity="0.85">[Container: hub mcp - Node.js, stdio,</text>
+<text x="475.0" y="606.5999999999999" font-size="13" fill="#ffffff" font-weight="400" text-anchor="middle" opacity="0.85">one per chat]</text>
+<text x="475.0" y="631.4999999999999" font-size="14" fill="#ffffff" font-weight="400" text-anchor="middle" opacity="0.95">hub_status, hub_hold, hub_release,</text>
+<text x="475.0" y="650.3999999999999" font-size="14" fill="#ffffff" font-weight="400" text-anchor="middle" opacity="0.95">hub_here, hub_grant, hub_decline.</text>
+<rect x="330" y="780" width="290" height="130" rx="12" fill="#438dd5" stroke="#438dd5" stroke-width="1.5" filter="url(#sh)"/>
+<text x="475.0" y="820.275" font-size="17" fill="#ffffff" font-weight="700" text-anchor="middle" opacity="1.0">CLI</text>
+<text x="475.0" y="837.8249999999999" font-size="13" fill="#ffffff" font-weight="400" text-anchor="middle" opacity="0.85">[Container: hub - bin/hub.cjs]</text>
+<text x="475.0" y="862.7249999999999" font-size="14" fill="#ffffff" font-weight="400" text-anchor="middle" opacity="0.95">lock, hold, status, stamp, whose,</text>
+<text x="475.0" y="881.6249999999999" font-size="14" fill="#ffffff" font-weight="400" text-anchor="middle" opacity="0.95">watch, node, doctor ...</text>
+<rect x="330" y="980" width="290" height="110" rx="12" fill="#438dd5" stroke="#438dd5" stroke-width="1.5" filter="url(#sh)"/>
+<text x="475.0" y="1010.275" font-size="17" fill="#ffffff" font-weight="700" text-anchor="middle" opacity="1.0">PowerShell module</text>
+<text x="475.0" y="1027.825" font-size="13" fill="#ffffff" font-weight="400" text-anchor="middle" opacity="0.85">[Container: ps/AgentHub.psm1]</text>
+<text x="475.0" y="1052.7250000000001" font-size="14" fill="#ffffff" font-weight="400" text-anchor="middle" opacity="0.95">Enter-HubLock, Invoke-HubLocked;</text>
+<text x="475.0" y="1071.6250000000002" font-size="14" fill="#ffffff" font-weight="400" text-anchor="middle" opacity="0.95">wraps the CLI.</text>
+<rect x="720" y="330" width="290" height="190" rx="12" fill="#438dd5" stroke="#438dd5" stroke-width="1.5" filter="url(#sh)"/>
+<text x="865.0" y="373.275" font-size="17" fill="#ffffff" font-weight="700" text-anchor="middle" opacity="1.0">Board</text>
+<text x="865.0" y="390.825" font-size="13" fill="#ffffff" font-weight="400" text-anchor="middle" opacity="0.85">[Container: hub serve - Node.js HTTP +</text>
+<text x="865.0" y="408.375" font-size="13" fill="#ffffff" font-weight="400" text-anchor="middle" opacity="0.85">SSE on 127.0.0.1:8790; page: React 19,</text>
+<text x="865.0" y="425.925" font-size="13" fill="#ffffff" font-weight="400" text-anchor="middle" opacity="0.85">Mantine 9]</text>
+<text x="865.0" y="450.825" font-size="14" fill="#ffffff" font-weight="400" text-anchor="middle" opacity="0.95">The live page; node holds and</text>
+<text x="865.0" y="469.72499999999997" font-size="14" fill="#ffffff" font-weight="400" text-anchor="middle" opacity="0.95">tunnels; the editor watchdog; chats</text>
+<text x="865.0" y="488.62499999999994" font-size="14" fill="#ffffff" font-weight="400" text-anchor="middle" opacity="0.95">and usage.</text>
+<path d="M720 602V708A145.0 12 0 0 0 1010 708V602" fill="#438dd5" filter="url(#sh)"/>
+<ellipse cx="865.0" cy="602" rx="145.0" ry="12" fill="#438dd5"/>
+<ellipse cx="865.0" cy="602" rx="145.0" ry="12" fill="none" stroke="#ffffff" stroke-opacity="0.55"/>
+<text x="865.0" y="627.5" font-size="17" fill="#ffffff" font-weight="700" text-anchor="middle" opacity="1.0">State store</text>
+<text x="865.0" y="645.05" font-size="13" fill="#ffffff" font-weight="400" text-anchor="middle" opacity="0.85">[Container: JSON files,</text>
+<text x="865.0" y="662.5999999999999" font-size="13" fill="#ffffff" font-weight="400" text-anchor="middle" opacity="0.85">~/.unreal-agent-hub/state]</text>
+<text x="865.0" y="687.4999999999999" font-size="14" fill="#ffffff" font-weight="400" text-anchor="middle" opacity="0.95">Locks, waiters, asks, presence,</text>
+<text x="865.0" y="706.3999999999999" font-size="14" fill="#ffffff" font-weight="400" text-anchor="middle" opacity="0.95">events.jsonl, log.txt.</text>
+<rect x="720" y="800" width="290" height="180" rx="12" fill="#438dd5" stroke="#438dd5" stroke-width="1.5" filter="url(#sh)"/>
+<text x="865.0" y="847.05" font-size="17" fill="#ffffff" font-weight="700" text-anchor="middle" opacity="1.0">MCP proxy</text>
+<text x="865.0" y="864.5999999999999" font-size="13" fill="#ffffff" font-weight="400" text-anchor="middle" opacity="0.85">[Container: hub mcp-proxy --stdio -</text>
+<text x="865.0" y="882.1499999999999" font-size="13" fill="#ffffff" font-weight="400" text-anchor="middle" opacity="0.85">Node.js, one per chat]</text>
+<text x="865.0" y="907.0499999999998" font-size="14" fill="#ffffff" font-weight="400" text-anchor="middle" opacity="0.95">Keeps unreal-mcp connected through</text>
+<text x="865.0" y="925.9499999999998" font-size="14" fill="#ffffff" font-weight="400" text-anchor="middle" opacity="0.95">editor restarts; calls wait for the</text>
+<text x="865.0" y="944.8499999999998" font-size="14" fill="#ffffff" font-weight="400" text-anchor="middle" opacity="0.95">editor.</text>
+<rect x="1180" y="330" width="250" height="160" rx="12" fill="#8a8a8a" stroke="#8a8a8a" stroke-width="1.5" filter="url(#sh)"/>
+<text x="1305.0" y="375.825" font-size="17" fill="#ffffff" font-weight="700" text-anchor="middle" opacity="1.0">Other machines</text>
+<text x="1305.0" y="393.375" font-size="13" fill="#ffffff" font-weight="400" text-anchor="middle" opacity="0.85">[Software System: nodes]</text>
+<text x="1305.0" y="418.275" font-size="14" fill="#ffffff" font-weight="400" text-anchor="middle" opacity="0.95">Hooks post to the board</text>
+<text x="1305.0" y="437.17499999999995" font-size="14" fill="#ffffff" font-weight="400" text-anchor="middle" opacity="0.95">through the tunnel; hub probe</text>
+<text x="1305.0" y="456.07499999999993" font-size="14" fill="#ffffff" font-weight="400" text-anchor="middle" opacity="0.95">answers.</text>
+<rect x="1180" y="540" width="250" height="150" rx="12" fill="#8a8a8a" stroke="#8a8a8a" stroke-width="1.5" filter="url(#sh)"/>
+<text x="1305.0" y="590.275" font-size="17" fill="#ffffff" font-weight="700" text-anchor="middle" opacity="1.0">Claude records</text>
+<text x="1305.0" y="607.8249999999999" font-size="13" fill="#ffffff" font-weight="400" text-anchor="middle" opacity="0.85">[files]</text>
+<text x="1305.0" y="632.7249999999999" font-size="14" fill="#ffffff" font-weight="400" text-anchor="middle" opacity="0.95">Journals and desktop</text>
+<text x="1305.0" y="651.6249999999999" font-size="14" fill="#ffffff" font-weight="400" text-anchor="middle" opacity="0.95">sessions.</text>
+<rect x="1180" y="800" width="250" height="180" rx="12" fill="#8a8a8a" stroke="#8a8a8a" stroke-width="1.5" filter="url(#sh)"/>
+<text x="1305.0" y="856.5" font-size="17" fill="#ffffff" font-weight="700" text-anchor="middle" opacity="1.0">Unreal Editor</text>
+<text x="1305.0" y="874.05" font-size="13" fill="#ffffff" font-weight="400" text-anchor="middle" opacity="0.85">[Software System: its MCP</text>
+<text x="1305.0" y="891.5999999999999" font-size="13" fill="#ffffff" font-weight="400" text-anchor="middle" opacity="0.85">server]</text>
+<text x="1305.0" y="916.4999999999999" font-size="14" fill="#ffffff" font-weight="400" text-anchor="middle" opacity="0.95">Streamable HTTP on</text>
+<text x="1305.0" y="935.3999999999999" font-size="14" fill="#ffffff" font-weight="400" text-anchor="middle" opacity="0.95">127.0.0.1:8000/mcp.</text>
+<path d="M865 255L865 330" fill="none" stroke="#5f6b7a" stroke-width="1.6" marker-end="url(#arr)"/>
+<rect x="874" y="266" width="130.8" height="38" rx="4" fill="#ffffff"/>
+<text x="880" y="280" font-size="13.5" fill="#334155" font-weight="600" text-anchor="start" opacity="1.0">Watches, answers</text>
+<text x="880" y="297" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start" opacity="1.0">[browser, SSE]</text>
+<path d="M240 405L330 405" fill="none" stroke="#5f6b7a" stroke-width="1.6" marker-end="url(#arr)"/>
+<rect x="234.45" y="418" width="101.10000000000001" height="38" rx="4" fill="#ffffff"/>
+<text x="285" y="432" font-size="13.5" fill="#334155" font-weight="600" text-anchor="middle" opacity="1.0">every event</text>
+<text x="285" y="449" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="middle" opacity="1.0">[stdin JSON]</text>
+<path d="M240 605L330 605" fill="none" stroke="#5f6b7a" stroke-width="1.6" marker-end="url(#arr)"/>
+<rect x="234.45" y="618" width="101.10000000000001" height="38" rx="4" fill="#ffffff"/>
+<text x="285" y="632" font-size="13.5" fill="#334155" font-weight="600" text-anchor="middle" opacity="1.0">hub_* tools</text>
+<text x="285" y="649" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="middle" opacity="1.0">[MCP, stdio]</text>
+<path d="M135 710L135 750L865 750L865 800" fill="none" stroke="#5f6b7a" stroke-width="1.6" marker-end="url(#arr)"/>
+<text x="470" y="740" font-size="13.5" fill="#334155" font-weight="600" text-anchor="middle" opacity="1.0">unreal-mcp calls  [MCP, stdio]</text>
+<path d="M240 845L330 845" fill="none" stroke="#5f6b7a" stroke-width="1.6" marker-end="url(#arr)"/>
+<rect x="249.3" y="858" width="71.4" height="38" rx="4" fill="#ffffff"/>
+<text x="285" y="872" font-size="13.5" fill="#334155" font-weight="600" text-anchor="middle" opacity="1.0">hub lock</text>
+<text x="285" y="889" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="middle" opacity="1.0">[CLI]</text>
+<path d="M240 960L290 960L290 1035L330 1035" fill="none" stroke="#5f6b7a" stroke-width="1.6" marker-end="url(#arr)"/>
+<path d="M475 980L475 910" fill="none" stroke="#5f6b7a" stroke-width="1.6" marker-end="url(#arr)"/>
+<text x="487" y="950" font-size="13.5" fill="#334155" font-weight="600" text-anchor="start" opacity="1.0">runs</text>
+<path d="M620 405L670 405L670 615L720 615" fill="none" stroke="#5f6b7a" stroke-width="1.6" marker-end="url(#arr)"/>
+<path d="M620 655L720 655" fill="none" stroke="#5f6b7a" stroke-width="1.6" marker-end="url(#arr)"/>
+<rect x="626" y="500" width="88" height="56" rx="4" fill="#f5f8fc"/>
+<text x="670" y="516" font-size="13.5" fill="#334155" font-weight="600" text-anchor="middle" opacity="1.0">take, wait,</text>
+<text x="670" y="533" font-size="13.5" fill="#334155" font-weight="600" text-anchor="middle" opacity="1.0">free</text>
+<text x="670" y="550" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="middle" opacity="1.0">[atomic files]</text>
+<path d="M620 845L670 845L670 700L720 700" fill="none" stroke="#5f6b7a" stroke-width="1.6" marker-end="url(#arr)"/>
+<path d="M865 520L865 590" fill="none" stroke="#5f6b7a" stroke-width="1.6" marker-end="url(#arr)"/>
+<text x="877" y="560" font-size="13.5" fill="#334155" font-weight="600" text-anchor="start" opacity="1.0">reads, writes</text>
+<path d="M1010 400L1180 400" fill="none" stroke="#5f6b7a" stroke-width="1.6" marker-end="url(#arr)"/>
+<rect x="1007.325" y="411" width="175.35000000000002" height="38" rx="4" fill="#ffffff"/>
+<text x="1095" y="425" font-size="13.5" fill="#334155" font-weight="600" text-anchor="middle" opacity="1.0">tunnel, probes</text>
+<text x="1095" y="442" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="middle" opacity="1.0">[ssh -N -R, ssh probe]</text>
+<path d="M1010 470L1095 470L1095 615L1180 615" fill="none" stroke="#5f6b7a" stroke-width="1.6" marker-end="url(#arr)"/>
+<rect x="1093.0125" y="626" width="63.975" height="38" rx="4" fill="#ffffff"/>
+<text x="1125" y="640" font-size="13.5" fill="#334155" font-weight="600" text-anchor="middle" opacity="1.0">reads</text>
+<text x="1125" y="657" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="middle" opacity="1.0">[files]</text>
+<path d="M1010 505L1150 505L1150 860L1180 860" fill="none" stroke="#5f6b7a" stroke-width="1.6" marker-end="url(#arr)"/>
+<rect x="1088.3125" y="746" width="123.37500000000001" height="38" rx="4" fill="#ffffff"/>
+<text x="1150" y="760" font-size="13.5" fill="#334155" font-weight="600" text-anchor="middle" opacity="1.0">starts it again</text>
+<text x="1150" y="777" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="middle" opacity="1.0">[watch.start]</text>
+<path d="M1010 900L1180 900" fill="none" stroke="#5f6b7a" stroke-width="1.6" marker-end="url(#arr)"/>
+<rect x="1033.3125" y="911" width="123.37500000000001" height="38" rx="4" fill="#ffffff"/>
+<text x="1095" y="925" font-size="13.5" fill="#334155" font-weight="600" text-anchor="middle" opacity="1.0">forwards, waits</text>
+<text x="1095" y="942" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="middle" opacity="1.0">[HTTP /mcp]</text>
+<circle cx="39" cy="1175" r="8" fill="#08427b"/>
+<text x="56" y="1180" font-size="13" fill="#475569" font-weight="400" text-anchor="start" opacity="1.0">Person</text>
+<rect x="105.4" y="1167" width="18" height="16" rx="4" fill="#8a8a8a"/>
+<text x="131.4" y="1180" font-size="13" fill="#475569" font-weight="400" text-anchor="start" opacity="1.0">Other system</text>
+<rect x="222.20000000000002" y="1167" width="18" height="16" rx="4" fill="#438dd5"/>
+<text x="248.20000000000002" y="1180" font-size="13" fill="#475569" font-weight="400" text-anchor="start" opacity="1.0">Container</text>
+</svg>

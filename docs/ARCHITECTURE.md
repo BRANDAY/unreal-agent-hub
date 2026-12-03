@@ -2,6 +2,11 @@
 
 How the parts of Unreal Agent Hub fit together: concepts, processes, data flow, and the source layout.
 
+The pictures of the same thing are the C4 diagrams in the README's [How it works](../README.md#how-it-works):
+[system context](images/c4-context.png), [containers](images/c4-containers.png) and
+[components](images/c4-components.png), drawn by [make_diagrams.py](images/make_diagrams.py). This page is the
+text behind them and level 4, the code.
+
 ## Concepts
 
 | Term | Meaning |
